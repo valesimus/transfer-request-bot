@@ -1,0 +1,35 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+      - ./fb_groups.txt:/app/fb_groups.txt:ro
+
+  # WhatsApp: docker compose --profile whatsapp up -d
+  # Панель для входа по QR: ssh -L 3000:localhost:3000 root@сервер → http://localhost:3000/dashboard
+  waha:
+    image: devlikeapro/waha
+    profiles: [whatsapp]
+    restart: unless-stopped
+    environment:
+      WHATSAPP_HOOK_URL: http://app:8080/webhooks/waha
+      WHATSAPP_HOOK_EVENTS: message
+      WAHA_API_KEY: ${WAHA_API_KEY}
+      WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./data/waha:/app/.sessions
+
+  # Своя нейросеть: docker compose --profile ollama up -d
+  # затем: docker compose exec ollama ollama pull qwen3.5:9b
+  ollama:
+    image: ollama/ollama
+    profiles: [ollama]
+    restart: unless-stopped
+    volumes:
+      - ./data/ollama:/root/.ollama

@@ -1,0 +1,14 @@
+# секреты и данные — никогда не коммитить
+.env
+*.env
+config.yaml
+data/
+fb_state.json
+*.session
+*.session-journal
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc

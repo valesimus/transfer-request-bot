@@ -1,0 +1,230 @@
+# Секреты (токены, ключи) — в .env, не здесь.
+#
+# Как работает: бот читает Telegram-группы и Facebook-группы, находит заявки пассажиров
+# и рассылает каждому включённому водителю в личку. Водитель сам пишет или звонит клиенту.
+
+timezone: "Europe/Podgorica"     # время Монтенегро
+
+# Администраторы: включают и выключают водителей в боте (/drivers, /on, /off)
+admins: []                       # пусто: администратором станет первый, кто нажмёт Start у бота
+
+drivers:
+  require_approval: true         # новый водитель получает заявки только после того, как админ его включит
+
+leads:
+  # Водитель сам выбирает в боте, посты не старше какого времени ему присылать (кнопка «⏱ Присылать за…»)
+  default_window_minutes: 90     # пока не выбрал — 1,5 часа
+  window_options: [30, 60, 90, 180, 360, 1440]   # варианты в минутах: 30 мин … сутки
+  collect_hours: 24              # бот собирает посты не старше суток (кнопка «📋 Заявки за период»)
+  show_phone: true               # показывать телефон клиента из текста поста
+  max_text: 400                  # сколько символов поста в отдельном сообщении
+  digest_text: 160               # и в списке «Заявки за период»
+  digest_limit: 40               # максимум постов в одном списке
+
+# ---------- города и маршруты: по ним бот подписывает город в заявке (Будва, Котор…)
+# from/to — варианты написания точки (регистр не важен).
+routes:
+  # аэропорт Тиват (TIV) → Будва / Бечичи / Рафаиловичи
+  - city: "Будва"
+    from: ["тиват", "tivat", "аэропорт тиват", "tivat airport", "aerodrom tivat"]
+    to: ["будва", "budva", "бечичи", "becici", "рафаиловичи", "rafailovici", "свети стефан", "sveti stefan"]
+  # аэропорт Тиват → Котор / Доброта / Пераст
+  - city: "Котор"
+    from: ["тиват", "tivat", "аэропорт тиват", "tivat airport", "aerodrom tivat"]
+    to: ["котор", "kotor", "доброта", "dobrota", "пераст", "perast", "прчань", "prcanj"]
+  # аэропорт Тиват → Герцег-Нови / Игало / Биела
+  - city: "Герцег-Нови"
+    from: ["тиват", "tivat", "аэропорт тиват", "tivat airport", "aerodrom tivat"]
+    to: ["герцег", "херцег", "herceg", "igalo", "игало", "bie", "биела", "ђенович"]
+  # аэропорт Тиват → Бар / Сутоморе / Петровац
+  - city: "Бар"
+    from: ["тиват", "tivat", "аэропорт тиват", "tivat airport", "aerodrom tivat"]
+    to: ["бар", " bar ", "сутоморе", "sutomore", "петровац", "petrovac", "чань", "canj"]
+  # аэропорт Подгорица (TGD) → Будва / Бечичи
+  - city: "Будва"
+    from: ["подгорица", "podgorica", "аэропорт подгорица", "podgorica airport", "голубовци", "golubovci"]
+    to: ["будва", "budva", "бечичи", "becici", "рафаиловичи", "rafailovici"]
+  # аэропорт Подгорица → Котор
+  - city: "Котор"
+    from: ["подгорица", "podgorica", "аэропорт подгорица", "podgorica airport", "голубовци", "golubovci"]
+    to: ["котор", "kotor", "доброта", "dobrota"]
+  # аэропорт Подгорица → Жабляк / Колашин (горы)
+  - city: "Жабляк"
+    from: ["подгорица", "podgorica", "аэропорт подгорица", "podgorica airport", "голубовци", "golubovci"]
+    to: ["жабляк", "zabljak", "колашин", "kolasin", "дурмитор", "durmitor"]
+  # аэропорт Дубровник (DBV) → Герцег-Нови / Будва (частый маршрут)
+  - city: "Герцег-Нови"
+    from: ["дубровник", "dubrovnik", "dbv", "аэропорт дубровник", "dubrovnik airport"]
+    to: ["герцег", "херцег", "herceg", "igalo", "игало", "bie", "биела", "будва", "budva"]
+  # Тиват → Ульцинь / Донжи Штой (юг страны, долгий маршрут)
+  - city: "Ульцинь"
+    from: ["тиват", "tivat", "подгорица", "podgorica", "аэропорт", "airport", "aerodrom"]
+    to: ["ульцинь", "ulcinj", "доня ш", "donji stoj", "ада бояна", "ada bojana"]
+
+# ---------- фильтр
+# 1) дешёвая проверка по словам: сообщение без единого слова из keywords дальше не идёт
+# 2) если слова нашлись — нейросеть решает, пассажир это или реклама водителя
+filters:
+  # 1) быстрая проверка по словам (на всех языках): без единого такого слова сообщение дальше не идёт
+  # 2) если слово нашлось — нейросеть решает: пассажир ищет машину или водитель предлагает услуги
+  keywords: [
+    # русский / украинский / белорусский
+    трансфер, такси, таксі, водител, водій, водія, шофер, машин, авто, довез, довез, отвез, відвез, подвез, підвез,
+    подкин, забер, встрет, зустр, аэропорт, аеропорт, ехать, їхати, доехать, доїхати, добраться, дістатися, поездк,
+    поїздк, попутк, кто едет, хто їде, нужна машина, потрібна машина,
+    # английский
+    transfer, taxi, cab, driver, chauffeur, pick up, pickup, pick-up, ride, lift, airport, drive me, drive us, shuttle,
+    # сербский / черногорский / хорватский / боснийский (латиница и кириллица)
+    prevoz, prijevoz, превоз, taksi, такси, vozač, vozac, возач, aerodrom, аеродром, odvesti, одвести, odvoz,
+    vožnj, voznj, prevez, dočeka, doceka, сачека,
+    # немецкий
+    Flughafen, Fahrer, Abholung, abholen, Fahrt, Taxi,
+    # турецкий
+    havaliman, şoför, sofor, araç, transferi,
+    # польский
+    lotnisk, kierowc, przejazd, podwóz, podwiez,
+    # албанский (Ульцинь, Бар)
+    aeroport, shofer, udhëtim, transport,
+    # итальянский / французский / испанский / чешский
+    aeroporto, autista, aéroport, chauffeur, aeropuerto, conductor, letiště, řidič,
+    # иврит
+    הסעה, מונית, נהג, שדה תעופה, טרנספר,
+  ]
+  # реклама водителей и компаний — используется, когда нейросеть недоступна
+  stop_words: [предлагаю, свободная машина, ищу пассажир, возьму пассажир, наша машина, есть свободное авто,
+               пропоную, вільна машина, беру пасажир, slobodno vozilo, nudim prevoz, prevozim, imam vozilo,
+               raspolozivo vozilo, nudimo, available car, we offer, i offer, offering transfer, our company,
+               biete, wir bieten, sunuyoruz, oferuję, oferujemy, ofroj]
+
+# ---------- бесплатные нейросети (перебираются по порядку, пока одна не ответит)
+# Названия моделей меняются — проверьте актуальные в кабинете провайдера.
+llm:
+  providers:
+    # 1) Локальный шлюз Free Router (github.com/www222fff/free-router-proxy):
+    #    сам выбирает самую сильную бесплатную модель и переключается, когда она упёрлась в лимит.
+    #    Запуск шлюза — см. README, раздел «Шлюз Free Router». Ключ не нужен, поэтому api_key_env нет;
+    #    если закроете шлюз паролем, добавьте строку api_key_env: FREE_ROUTER_API_KEY.
+    - name: free-router
+      base_url: "http://127.0.0.1:8787/v1"
+      model: "free-best"
+      json_mode: false             # модели разные — не требуем response_format, JSON разбираем из текста
+    # 2) Открытая модель на этом компьютере (Ollama) — работает всегда, без ключей, лимитов и утечек.
+    #    Установка и загрузка модели: README → «Своя модель на компьютере».
+    - name: ollama
+      base_url: "http://127.0.0.1:11434/v1"
+      model: "qwen3.5:9b"
+      json_mode: false
+      max_tokens: 1200             # на ответ хватает ~100 токенов, запас на всякий случай
+      timeout: 180                 # первый (холодный) ответ локальной модели дольше
+      extra:
+        reasoning_effort: "none"   # ВАЖНО: у «думающих» моделей рассуждения съедают весь ответ
+                                   # и время (60 с без результата). «none» — ответ за 3–4 секунды.
+    # 3) Бесплатные облака с ключом — работают, только если ключ вписан в .env (иначе молча пропускаются).
+    #    Полный список с лимитами и ссылками на ключи: docs/free_llm_providers.md
+    #    Свежий список с GitHub: python -m tools.free_llm_list
+    - name: groq                   # 30 запросов/мин, 1000/день, очень быстрый
+      base_url: "https://api.groq.com/openai/v1"
+      model: "openai/gpt-oss-120b"
+      api_key_env: GROQ_API_KEY
+    - name: cloudflare             # 10 000 «нейронов»/день на все модели; id аккаунта — CLOUDFLARE_ACCOUNT_ID в .env
+      base_url: "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1"
+      model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+      api_key_env: CLOUDFLARE_API_TOKEN
+    - name: nvidia                 # 40 запросов/мин, 10 000/день; ключ после подтверждения телефона
+      base_url: "https://integrate.api.nvidia.com/v1"
+      model: "openai/gpt-oss-20b"
+      api_key_env: NVIDIA_API_KEY
+    - name: ollama-cloud           # облачные модели Ollama, лимиты на 5 часов и на неделю
+      base_url: "https://ollama.com/v1"
+      model: "gpt-oss:120b"
+      api_key_env: OLLAMA_API_KEY
+    - name: gemini                 # gemini-2.5-flash новым аккаунтам больше не выдают; 3.6-flash проверена 07.10.2026
+      base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+      model: "gemini-3.6-flash"
+      api_key_env: GEMINI_API_KEY
+    - name: mistral                # бесплатный режим; запросы могут идти на обучение, если не отключить
+      base_url: "https://api.mistral.ai/v1"
+      model: "mistral-small-latest"
+      api_key_env: MISTRAL_API_KEY
+    - name: zai                    # GLM-4.7-Flash бесплатно, 1 запрос одновременно
+      base_url: "https://api.z.ai/api/paas/v4"
+      model: "glm-4.7-flash"
+      api_key_env: ZAI_API_KEY
+      json_mode: false
+    - name: openrouter             # openrouter/free сам выбирает бесплатную модель; 50 запросов/день
+      base_url: "https://openrouter.ai/api/v1"
+      model: "openrouter/free"
+      api_key_env: OPENROUTER_API_KEY
+    # 4) Без ключа вообще — последний запас, работает сразу. Проверено 07.10.2026 на тестовой заявке.
+    #    Такие шлюзы могут сохранять запросы: телефоны бот вырезает сам, но если не хотите отдавать
+    #    им тексты заявок — поставьте enabled: false.
+    - name: kilo                   # 200 запросов/час с одного IP; ключ (KILO_API_KEY) по желанию
+      base_url: "https://api.kilo.ai/api/gateway"
+      model: "kilo-auto/free"
+      api_key_env: KILO_API_KEY
+      key_optional: true
+      max_tokens: 1200             # «думающие» модели тратят часть ответа на рассуждения
+    - name: ovh                    # 2 запроса/мин на модель, серверы в ЕС
+      base_url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+      model: "Meta-Llama-3_3-70B-Instruct"
+    # любой другой OpenAI-совместимый сервис (платный прокси, свой сервер и т.п.):
+    # - name: custom
+    #   base_url: "https://api.example.com/v1"
+    #   model: "gpt-4o-mini"
+    #   api_key_env: OPENAI_API_KEY
+    # своя модель на сервере (docker compose --profile ollama up -d), нужно 16 ГБ RAM:
+    # - name: ollama
+    #   base_url: "http://ollama:11434/v1"
+    #   model: "qwen3.5:9b"
+
+# ---------- источники заявок
+telegram:
+  enabled: true
+  # ПУСТО = бот читает ВСЕ группы и чаты, в которых состоит Telegram-аккаунт для чтения.
+  # Найти группы Черногории и вступить: python -m tools.tg_find_groups
+  # Хотите только определённые — впишите их id или @username (список: python -m tools.tg_groups --yaml)
+  groups: []
+  ignore_groups: []
+  catch_up_hours: 24             # при запуске пройти все группы за последние сутки
+  # Открытые группы из этого файла бот читает БЕЗ вступления (список: python -m tools.tg_find_groups)
+  watch_file: "tg_groups.txt"
+  watch_minutes: 10             # как часто проверять каждую такую группу
+
+whatsapp:
+  enabled: false                 # не используется; нужен контейнер WAHA
+
+facebook:
+  enabled: true                  # нужен data/fb_state.json — двойной щелчок по «Войти в Facebook.bat»
+  # Какие группы читать: ссылки здесь и/или в файле groups_file (удобнее для 100–200 групп).
+  # Если оба пусты — читается общая лента всех групп, где состоит аккаунт.
+  groups: []                     # "https://www.facebook.com/groups/123456/"
+  groups_file: "fb_groups.txt"   # по одной ссылке на строку, строки с # — комментарии
+  use_feed: true                 # общая лента групп — свежие посты сразу из многих групп
+  feed_every_minutes: [10, 20]
+  feed_scrolls: 6
+  group_interval_minutes: [45, 360]   # группа с заявками — раз в 45 мин, тихая — до раза в 6 ч
+  scrolls: 2                     # прокруток на странице группы
+  parallel_tabs: 3               # сколько вкладок читают Facebook одновременно (1–6); больше — быстрее, но выше риск ограничений
+  max_pages_per_hour: 60         # общий лимит загрузок страниц на все вкладки (осторожно: Facebook следит за частотой)
+  page_pause_seconds: [20, 60]
+  active_hours: [7, 23]
+  rate_limit_pause_hours: 6      # пауза, если Facebook отказал по лимиту запросов
+  pause_hours_on_block: 48       # пауза, если Facebook показал предупреждение
+  locale: "ru-RU"
+  show_browser: false            # true — показывать окно браузера Facebook (по умолчанию оно за краем экрана)
+  # headless: true               # «невидимый» браузер — только для сервера без экрана (Facebook его легче распознаёт)
+
+# ---------- автопоиск новых групп: бот сам пополняет tg_groups.txt и fb_groups.txt
+discovery:
+  enabled: true
+  telegram_from_links: true      # группы по ссылкам t.me/… из сообщений в чатах
+  max_link_checks_per_hour: 20   # не больше стольких проверок ссылок в час (лимиты Telegram)
+  telegram_queries_per_day: 40   # поисковых запросов Telegram в день (все ~215, в основном по-русски — за 5–6 дней)
+  facebook_queries_per_day: 40   # поисковых запросов Facebook в день — все ~370 примерно за 9 дней, потом по кругу
+  min_members: 30                # группы меньше — не добавлять
+  notify_admin: true             # сообщать администратору о новых группах
+
+# ---------- чистка базы
+cleanup:
+  seen_days: 7                   # отметки «это сообщение уже видел» хранить неделю
+  feed_days: 30                  # найденные заявки хранить месяц
